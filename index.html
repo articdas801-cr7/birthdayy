@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday Protocol</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #000000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            text-align: center;
+        }
+        .card {
+            background-color: #111111;
+            border: 2px solid #222222;
+            border-radius: 15px;
+            padding: 40px 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            position: relative;
+        }
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+            color: #00ffff;
+            text-transform: uppercase;
+        }
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            min-height: 60px;
+            line-height: 1.4;
+        }
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .option-btn {
+            background-color: #222222;
+            color: #ffffff;
+            border: 2px solid #444444;
+            padding: 14px 20px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+        .option-btn:hover {
+            background-color: #2a2a2a;
+            border-color: #00ffff;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .result-msg {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-top: 20px;
+            line-height: 1.5;
+        }
+        .good-friend { color: #ff69b4; }
+        .bad-friend { color: #ff3333; }
+
+        button.action-btn {
+            background-color: #00ffff;
+            color: #000000;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 20px;
+        }
+        button.action-btn:hover {
+            background-color: #00cccc;
+            transform: scale(1.02);
+        }
+
+        .envelope-wrapper {
+            height: 380px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .envelope {
+            position: relative;
+            width: 280px;
+            height: 180px;
+            background-color: #333333;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            margin-top: 50px;
+        }
+        .envelope::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            z-index: 2;
+            border-left: 140px solid transparent;
+            border-right: 140px solid transparent;
+            border-top: 100px solid #444444;
+            transform-origin: top;
+            transition: transform 0.4s ease-in-out 0.2s;
+        }
+        .envelope::after {
+            content: "";
+            position: absolute;
+            z-index: 3;
+            width: 0;
+            height: 0;
+            border-left: 140px solid #2a2a2a;
+            border-right: 140px solid #2a2a2a;
+            border-bottom: 90px solid #222222;
+            bottom: 0;
+        }
+        .envelope .front-flap {
+            position: absolute;
+            z-index: 4;
+            width: 0;
+            height: 0;
+            border-left: 140px solid transparent;
+            border-right: 140px solid transparent;
+            border-bottom: 90px solid #2e2e2e;
+            bottom: 0;
+        }
+        .letter {
+            position: absolute;
+            top: 5px;
+            left: 15px;
+            width: 250px;
+            height: 160px;
+            background-color: #ffffff;
+            border-radius: 5px;
+            z-index: 1;
+            transition: transform 0.5s ease-in-out;
+            padding: 20px;
+            color: #000000;
+            text-align: left;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .letter h2 {
+            font-size: 1.1rem;
+            color: #ff69b4;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .envelope.open::before {
+            transform: rotateX(180deg);
+            z-index: 0;
+            transition: transform 0.4s ease-in-out, z-index 0.0s 0.4s;
+        }
+        .envelope.open .letter {
+            transform: translateY(-140px);
+            z-index: 5;
+            height: 340px;
+            width: 270px;
+            left: 5px;
+            overflow-y: auto;
+            transition: transform 0.5s ease-in-out 0.4s, height 0.5s ease-in-out 0.4s, width 0.5s ease-in-out 0.4s, left 0.5s ease-in-out 0.4s;
+        }
+
+        .admin-trigger {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 15px;
+            height: 15px;
+            background: transparent;
+            cursor: default;
+            z-index: 10;
+        }
+        .admin-table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        .admin-table th, .admin-table td {
+            padding: 10px;
+            border: 1px solid #333;
+            font-size: 0.9rem;
+        }
+        .admin-table th {
+            background-color: #222;
+            color: #00ffff;
+        }
+
+        /* Fixed Birthday Card Isolation */
+        .birthday-display-card {
+            background-color: #ffffff !important;
+            border: 3px solid #ffb6c1 !important;
+            color: #333333 !important;
+            position: relative;
+            overflow: hidden;
+            background-image: radial-gradient(#fff5f7 20%, transparent 20%), radial-gradient(#fff5f7 20%, transparent 20%) !important;
+            background-size: 20px 20px !important;
+            background-position: 0 0, 10px 10px !important;
+            border-radius: 15px;
+            padding: 40px 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+        }
+        .birthday-display-card h1 {
+            color: #ff69b4 !important;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            text-transform: none !important;
+            letter-spacing: normal !important;
+        }
+        .birthday-text-content {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: #444444 !important;
+            text-align: left;
+            margin: 20px 0;
+            font-family: 'Georgia', serif;
+            white-space: pre-line;
+            position: relative;
+            z-index: 2;
+        }
+        .signature-line {
+            margin-top: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #ff1493 !important;
+            text-align: right;
+            font-family: 'Georgia', serif;
+            margin-bottom: 20px;
+        }
+
+        .balloon {
+            position: absolute;
+            width: 30px;
+            height: 38px;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            z-index: 1;
+            opacity: 0.85;
+        }
+        .balloon::after {
+            content: "";
+            position: absolute;
+            bottom: -6px;
+            left: 12px;
+            width: 0;
+            height: 0;
+            border-left: 3px solid transparent;
+            border-right: 3px solid transparent;
+        }
+        .balloon-string {
+            position: absolute;
+            width: 2px;
+            height: 40px;
+            background-color: #d3d3d3;
+            bottom: -45px;
+            left: 14px;
+        }
+        .b1 { background-color: #ff69b4; top: 20px; left: 20px; transform: rotate(-15deg); }
+        .b1::after { border-bottom: 6px solid #ff69b4; }
+        .b2 { background-color: #00bfff; top: 40px; right: 20px; transform: rotate(15deg); }
+        .b2::after { border-bottom: 6px solid #00bfff; }
+        .b3 { background-color: #ffd700; bottom: 120px; left: 15px; transform: rotate(-10deg); }
+        .b3::after { border-bottom: 6px solid #ffd700; }
+        
+        .ribbon {
+            position: absolute;
+            width: 60px;
+            height: 15px;
+            background: #ffb6c1;
+            opacity: 0.7;
+            z-index: 1;
+        }
+        .r1 { top: 0; left: 40%; transform: rotate(-5deg); border-radius: 0 0 5px 5px; }
+        .r2 { bottom: 80px; right: 30px; transform: rotate(10deg); background: #98fb98; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="main-app-container">
+        
+        <div id="welcome-card" class="card">
+            <h1>System Initiation</h1>
+            <div class="question-text" style="margin-top: 20px; font-weight: bold; color: #00ffff;">
+                Wanna play a game?
+            </div>
+            <button class="action-btn" onclick="startQuizEngine()">Continue</button>
+            <div class="admin-trigger" onclick="accessAdminPanel()"></div>
+        </div>
+
+        <div id="quiz-card" class="card hidden">
+            <h1 id="title-label">Memory Verification</h1>
+            <div id="question-text" class="question-text"></div>
+            
+            <div id="options-container" class="options-grid"></div>
+
+            <div id="score-screen" class="hidden">
+                <div id="result-text" class="result-msg"></div>
+                <button id="proceed-btn" class="action-btn hidden" onclick="goToEnvelope()">Open Reward Parcel</button>
+            </div>
+            <div class="admin-trigger" onclick="accessAdminPanel()"></div>
+        </div>
+
+        <div id="envelope-card" class="card hidden">
+            <h1>Interactable Parcel</h1>
+            <p style="color: #888888; font-size: 0.9rem;">Tap on the envelope flap to slide out your note</p>
+            <div class="envelope-wrapper">
+                <div class="envelope" id="main-envelope" onclick="openEnvelope()">
+                    <div class="front-flap"></div>
+                    <div class="letter">
+                        <h2 style="margin-top: 10px;">Click Me!</h2>
+                        <p style="text-align:center; font-size:0.8rem; margin-top:20px; color:#666;">Press open button below to view card layout</p>
+                    </div>
+                </div>
+            </div>
+            <button class="action-btn" style="background-color:#ff69b4; color:#fff;" onclick="displayWhiteBirthdayCard()">Open It</button>
+            <div class="admin-trigger" onclick="accessAdminPanel()"></div>
+        </div>
+
+        <div id="birthday-display-card" class="birthday-display-card hidden">
+            <div class="balloon b1"><div class="balloon-string"></div></div>
+            <div class="balloon b2"><div class="balloon-string"></div></div>
+            <div class="balloon b3"><div class="balloon-string"></div></div>
+            <div class="ribbon r1"></div>
+            <div class="ribbon r2"></div>
+
+            <h1>Happy Birthday Asmita! 🎉</h1>
+            <div class="birthday-text-content">
+                Wishing you a very happy birthday Asmita and thank you for being my frnd . I am very lucky to meet you and that I am able to spend a quality time with you...I wish may God fullfill your wishes....may you become a great doctor...I will make sure that I come to you whenever I will need a check up. 
+                
+                Sorry because I have not watched the ye Jawani hai diwani movie yet even after you recommendation... Don't cry as I wished you at 00:00(maybe you are opening this link later)because you said earlier that you cry on your birthday everytime...you are too cute(maybe you don't know but you are) and sweet...so enjoy your day and wishing you again A HAPPIEST BIRTHDAY TO YOU.
+            </div>
+            <div class="signature-line">From your friend,<br>ANIK</div>
+            
+            <button class="action-btn" style="background-color:#ff3333; color:#fff; border-radius: 4px;" onclick="executePageExit()">Exit</button>
+            <div class="admin-trigger" onclick="accessAdminPanel()"></div>
+        </div>
+
+        <div id="admin-card" class="card hidden">
+            <h1>Selection Log Dashboard</h1>
+            <div style="max-height: 400px; overflow-y: auto;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Question</th>
+                            <th>Selection Captured</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-log-rows"></tbody>
+                </table>
+            </div>
+            <button class="action-btn" onclick="exitAdminPanel()">Return Back</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                q: "For how long you guys know each other?",
+                options: ["a. 2 years", "b. 1 year", "c. 1 month"],
+                correct: 1 
+            },
+            {
+                q: "What is your fav colour?",
+                options: ["a. White", "b. Black", "c. Red"],
+                correct: 0 
+            },
+            {
+                q: "What is his favourite colour?",
+                options: ["a. Black", "b. White", "c. Yellow"],
+                correct: 0 
+            },
+            {
+                q: "For how long you guys are talking with each other (approx.)?",
+                options: ["a. 0.5 months", "b. 5 months", "c. 3.5 months"],
+                correct: 2 
+            },
+            {
+                q: "Are you enjoying this thing?",
+                options: ["a. Yes", "b. No"],
+                correct: -1 
+            },
+            {
+                q: "Now there's a last and important question after which there is a surprise for you... are you ready?",
+                options: ["a. Yes", "b. No"],
+                correct: -2 
+            },
+            {
+                q: "Do you like him as a:",
+                options: ["a. Friend", "b. Something else", "c. I am confused"],
+                correct: -1 
+            }
+        ];
+
+        let currentStage = 0;
+        let correctAnswersScore = 0;
+        let loggedResponses = [];
+
+        function startQuizEngine() {
+            document.getElementById("welcome-card").classList.add("hidden");
+            document.getElementById("quiz-card").classList.remove("hidden");
+            loadQuizStep();
+        }
+
+        function loadQuizStep() {
+            const currentQuestion = quizData[currentStage];
+            document.getElementById("question-text").innerText = currentQuestion.q;
+            
+            const optionsBox = document.getElementById("options-container");
+            optionsBox.innerHTML = "";
+
+            currentQuestion.options.forEach((option, index) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.innerText = option;
+                btn.onclick = () => selectOption(index);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function selectOption(selectedIndex) {
+            const currentQuestion = quizData[currentStage];
+            
+            loggedResponses.push({
+                question: currentQuestion.q,
+                chosen: currentQuestion.options[selectedIndex]
+            });
+
+            if (currentQuestion.correct >= 0) {
+                if (selectedIndex === currentQuestion.correct) {
+                    correctAnswersScore++;
+                }
+            }
+
+            if (currentQuestion.correct === -2) {
+                if (selectedIndex === 0) {
+                    currentStage++;
+                    loadQuizStep();
+                } else {
+                    alert("Take your time! Click when you are ready.");
+                    loggedResponses.pop(); 
+                }
+                return;
+            }
+
+            currentStage++;
+
+            if (currentStage < quizData.length) {
+                loadQuizStep();
+            } else {
+                saveAndDisplayEvaluation();
+            }
+        }
+
+        function saveAndDisplayEvaluation() {
+            localStorage.setItem('birthday_quiz_logs', JSON.stringify(loggedResponses));
+
+            document.getElementById("options-container").classList.add("hidden");
+            document.getElementById("question-text").classList.add("hidden");
+            
+            const finalPercentage = (correctAnswersScore / 4) * 100;
+            const container = document.getElementById("score-screen");
+            const label = document.getElementById("result-text");
+            
+            container.classList.remove("hidden");
+            document.getElementById("title-label").innerText = "Evaluation Report";
+
+            if (finalPercentage < 50) {
+                label.innerHTML = "Accuracy Check: " + Math.round(finalPercentage) + "%<br><br><span class='bad-friend'>Result: Not a good friend.</span>";
+            } else {
+                label.innerHTML = "Accuracy Check: " + Math.round(finalPercentage) + "%<br><br><span class='good-friend'>Result: Very close friends!</span>";
+                document.getElementById("proceed-btn").classList.remove("hidden");
+            }
+        }
+
+        function goToEnvelope() {
+            document.getElementById("quiz-card").classList.add("hidden");
+            document.getElementById("envelope-card").classList.remove("hidden");
+        }
+
+        function openEnvelope() {
+            document.getElementById("main-envelope").classList.add("open");
+        }
+
+        function displayWhiteBirthdayCard() {
+            document.getElementById("envelope-card").classList.add("hidden");
+            document.getElementById("birthday-display-card").classList.remove("hidden");
+        }
+
+        function executePageExit() {
+            document.getElementById("main-app-container").innerHTML = `
+                <div class="card" style="padding: 50px 30px; background-color: #111111; color: #ffffff; border: 2px solid #222222;">
+                    <h1 style="color: #00ffff;">Application Ended</h1>
+                    <p style="margin-top: 20px; color: #888;">Thank you for celebrating! Have an amazing day ahead.</p>
+                </div>
+            `;
+        }
+
+        function accessAdminPanel() {
+            const masterPasswd = prompt("Enter Administration Verification Password:");
+            if (masterPasswd === "aaaaaa") {
+                document.getElementById("welcome-card").classList.add("hidden");
+                document.getElementById("quiz-card").classList.add("hidden");
+                document.getElementById("envelope-card").classList.add("hidden");
+                document.getElementById("birthday-display-card").classList.add("hidden");
+                
+                const tableBody = document.getElementById("admin-log-rows");
+                tableBody.innerHTML = "";
+                
+                const retrievedData = JSON.parse(localStorage.getItem('birthday_quiz_logs')) || [];
+                
+                if (retrievedData.length === 0) {
+                    tableBody.innerHTML = "<tr><td colspan='2' style='text-align:center; color:#888;'>No choices recorded yet.</td></tr>";
+                } else {
+                    retrievedData.forEach(item => {
+                        const row = `<tr><td>${item.question}</td><td style='color:#00ffff; font-weight:bold;'>${item.chosen}</td></tr>`;
+                        tableBody.innerHTML += row;
+                    });
+                }
+                
+                document.getElementById("admin-card").classList.remove("hidden");
+            } else if (masterPasswd !== null) {
+                alert("Invalid Access Credentials.");
+            }
+        }
+
+        function exitAdminPanel() {
+            document.getElementById("admin-card").classList.add("hidden");
+            
+            if (currentStage === 0 && document.getElementById("welcome-card").classList.contains("hidden")) {
+                document.getElementById("welcome-card").classList.remove("hidden");
+            } else if (currentStage < quizData.length) {
+                document.getElementById("quiz-card").classList.remove("hidden");
+            } else if (!document.getElementById("birthday-display-card").classList.contains("hidden")) {
+                document.getElementById("birthday-display-card").classList.remove("hidden");
+            } else {
+                document.getElementById("envelope-card").classList.remove("hidden");
+            }
+        }
+    </script>
+</body>
+</html>
